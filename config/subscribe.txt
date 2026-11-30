@@ -1,13 +1,14 @@
 # 这是订阅源列表，每行一个订阅地址
 # This is a list of subscription sources, with one subscription address per line
 
-https://ghproxy.cc/https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u
-https://ghproxy.cc/https://iptv-org.github.io/iptv/master/streams/cn.m3u
-https://ghproxy.cc/https://iptv-org.github.io/iptv/countries/cn.m3u
-https://ghproxy.cc/https://iptv-org.github.io/iptv/countries/hk.m3u
-https://ghproxy.cc/https://iptv-org.github.io/iptv/countries/tw.m3u
-https://ghproxy.cc/https://iptv-org.github.io/iptv/countries/mo.m3u
-https://ghproxy.cc/https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u
-https://ghproxy.cc/https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv6.m3u
-https://ghproxy.cc/https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.txt
-https://ghproxy.cc/https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u
+# 这是订阅源列表，每行一个订阅地址
+# This is a list of subscription sources, with one subscription address per line
+https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u
+https://iptv-org.github.io/iptv/countries/cn.m3u
+https://iptv-org.github.io/iptv/countries/hk.m3u
+https://iptv-org.github.io/iptv/countries/tw.m3u
+https://iptv-org.github.io/iptv/countries/mo.m3u
+https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u
+https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv6.m3u
+https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.txt
+https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u
