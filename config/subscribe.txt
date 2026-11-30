@@ -15,3 +15,14 @@ https://ghproxy.cc/https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv
 https://ghproxy.cc/https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.txt
 https://ghproxy.cc/https://raw.githubusercontent.com/YueChan/Live/main/APTV.m3u
 https://ghproxy.cc/https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u
+https://ghproxy.cc/https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u
+https://ghproxy.cc/https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u
+https://ghproxy.cc/https://iptv-org.github.io/iptv/index.m3u
+https://ghproxy.cc/https://raw.githubusercontent.com/fanmingming/live/main/tv/m3u/ipv6.m3u
+https://ghproxy.cc/https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u
+https://ghproxy.cc/https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u
+https://ghproxy.cc/https://iptv-org.github.io/iptv/countries/cn.m3u
+https://ghproxy.cc/https://iptv-org.github.io/iptv/countries/hk.m3u
+https://ghproxy.cc/https://iptv-org.github.io/iptv/countries/tw.m3u
+https://ghproxy.cc/https://iptv-org.github.io/iptv/countries/mo.m3u
+https://ghproxy.cc/https://raw.githubusercontent.com/fanmingming/live/main/tv/m3u/ipv6.m3u
