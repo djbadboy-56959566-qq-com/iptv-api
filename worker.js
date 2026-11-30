@@ -7,15 +7,15 @@
  * 说明：本 Worker 只做「分发」，不采集、不测速、不提供任何频道内容。
  *      数据来自公开订阅源，仅供学习交流，请在合法授权范围内使用。
  *
- * 部署前无需再改上游：已按你的仓库（djbadboy-56959566-qq-com/iptv-api）填好。
+ * 部署前无需再改上游：已按你的仓库（djkyc/iptv-api）填好。
  *   - user_result.m3u：配置了 user_config.ini（final_file=output/user_result.txt）时的产出
  *   - result.m3u      ：未配置时回退到默认产出
  *   两个都列上做 fallback，无论用哪种配置都能取到结果。
  */
 
 const DEFAULT_UPSTREAMS = [
-  "https://raw.githubusercontent.com/djbadboy-56959566-qq-com/iptv-api/master/output/user_result.m3u",
-  "https://raw.githubusercontent.com/djbadboy-56959566-qq-com/iptv-api/master/output/result.m3u",
+  "https://raw.githubusercontent.com/你仓库名字/iptv-api/master/output/user_result.m3u",
+  "https://raw.githubusercontent.com/你仓库名字/iptv-api/master/output/result.m3u",
 ];
 
 // 绑定到本 Worker 的自定义域名（首页会逐个列出并生成可复制地址）。
