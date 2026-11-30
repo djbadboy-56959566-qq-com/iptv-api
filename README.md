@@ -1,318 +1,142 @@
-<div align="center">
-  <img src="./static/images/logo.png" alt="logo"/>
-  <h1 align="center">IPTV-API</h1>
-</div>
+# 自建 IPTV 直播源说明（fork 自 wcb1969/iptv-api）
 
-<div align="center">一个可高度自定义的IPTV接口更新项目📺，自定义频道菜单，自动获取直播源，测速验效后生成可用的结果，可实现『✨秒播级体验🚀』</div>
-<br>
-<p align="center">
-  <a href="https://github.com/Guovin/iptv-api/releases/latest">
-    <img src="https://img.shields.io/github/v/release/guovin/iptv-api" />
-  </a>
-  <a href="https://www.python.org/">
-    <img src="https://img.shields.io/badge/python-%20%3D%203.13-47c219" />
-  </a>
-  <a href="https://github.com/Guovin/iptv-api/releases/latest">
-    <img src="https://img.shields.io/github/downloads/guovin/iptv-api/total" />
-  </a>
-  <a href="https://hub.docker.com/repository/docker/guovern/iptv-api">
-    <img src="https://img.shields.io/docker/pulls/guovern/iptv-api" />
-  </a>
-  <a href="https://github.com/Guovin/iptv-api/fork">
-    <img src="https://img.shields.io/github/forks/guovin/iptv-api" />
-  </a>
-</p>
+> 本仓库在 wcb1969/iptv-api 基础上做了个性化定制，配合 Cloudflare Worker 分发网关，
+> 形成一条全自动的直播源「采集 → 产出 → 分发」链路。本文记录全部配置与使用方法。
 
-[English](./README_en.md) | 中文
+---
 
-- [✅ 特点](#特点)
-- [🔗 最新结果](#最新结果)
-- [⚙️ 配置参数](#配置)
-- [🚀 快速上手](#快速上手)
-    - [工作流](#工作流)
-    - [命令行](#命令行)
-    - [GUI软件](#GUI-软件)
-    - [Docker](#Docker)
-- [📖 详细教程](./docs/tutorial.md)
-- [🗓️ 更新日志](./CHANGELOG.md)
-- [❤️ 赞赏](#赞赏)
-- [👀 关注(更新订阅+答疑交流)](#关注)
-- [📣 免责声明](#免责声明)
-- [⚖️ 许可证](#许可证)
+## 一、整体架构
 
-📍订阅源来自：
-
-- [iptv-org/iptv](https://github.com/iptv-org/iptv)
-- [suxuang/myIPTV](https://github.com/suxuang/myIPTV)
-- [kimwang1978/collect-tv-txt](https://github.com/kimwang1978/collect-tv-txt)
-- [xzw832/cmys](https://github.com/xzw832/cmys)
-- [asdjkl6/tv](https://github.com/asdjkl6/tv)
-- [yuanzl77/IPTV](https://github.com/yuanzl77/IPTV)
-- [fanmingming/live](https://github.com/fanmingming/live)
-- [vbskycn/iptv](https://github.com/vbskycn/iptv)
-- [YueChan/Live](https://github.com/YueChan/Live)
-- [YanG-1989/m3u](https://github.com/YanG-1989/m3u)
-
-📍频道图标来自：
-
-- [fanmingming/live](https://github.com/fanmingming/live)
-
-## 特点
-
-- ✅ 自定义模板，生成您想要的频道
-- ✅ 支持多种获取源方式：本地源、组播源、酒店源、订阅源、关键字搜索
-- ✅ 接口测速验效，获取延迟、速率、分辨率，过滤无效接口
-- ✅ 偏好设置：IPv4、IPv6、接口来源排序优先级与数量配置、接口白名单
-- ✅ 定时执行，北京时间每日 6:00 与 18:00 执行更新
-- ✅ 支持多种运行方式：工作流、命令行、GUI 软件、Docker(amd64/arm64/arm v7)
-- ✨ 更多功能请见[配置参数](#配置)
-
-## 最新结果
-
-- 接口源：
-
-```bash
-https://ghproxy.cc/https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u
+```
+GitHub Actions（海外服务器，定时采集测速）
+        │  每天 北京时间 06:00 / 18:00 自动运行（约 50 秒）
+        ▼
+output/result.m3u + output/result.txt   ←─ 自动 commit 回本仓库
+        │
+        ▼
+Cloudflare Worker 分发网关（iptv-new）
+        │  读取 raw 地址 → 缓存 1 小时 → 提供 m3u / txt / json
+        ▼
+订阅地址（Cloudflare 边缘，国内可直连）
 ```
 
-```bash
-https://ghproxy.cc/https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.txt
+- 采集与测速全部在 GitHub 海外服务器上执行，不受国内网络影响
+- Worker 只做分发，不采集、不测速、不存储频道内容
+- 播放时视频流直接连各频道源站，不经订阅地址
+
+---
+
+## 二、订阅地址
+
+| 用途 | 地址 |
+|---|---|
+| **TVBox（手机/电视通用）** | `https://iptv.pro4.eu.cc/txt` |
+| **M3U 播放器（TiviMate/PotPlayer 等）** | `https://iptv.pro4.eu.cc/m3u` |
+| JSON 数据（开发用） | `https://iptv.pro4.eu.cc/json` |
+| 健康检查 | `https://iptv.pro4.eu.cc/health` |
+| 备用域名（如已修复） | `https://iptv.p4.netlib.re/txt`、`/m3u` |
+| GitHub raw 直链（国内不稳，仅备用） | `https://raw.githubusercontent.com/djbadboy-56959566-qq-com/iptv-api/master/output/result.m3u` |
+
+- TVBox 填 `/txt`；M3U 播放器填 `/m3u`
+- 首次访问 1~2 秒（回源拉清单），之后命中缓存，很快
+- 浏览器直接打开 `/m3u` 显示黑屏播放器是正常现象（Chrome 不支持 HLS 清单展示），按 Ctrl+U 可查看源码
+
+---
+
+## 三、相对上游的改动清单
+
+### 1. `.github/workflows/main.yml`
+- `operating-system: ['ubuntu-20.04']` → `['ubuntu-latest']`
+- 原因：ubuntu-20.04 runner 镜像 2025 年 4 月已被 GitHub 退役，不改会永远排队
+
+### 2. `config/demo.txt`（频道模板）
+- 替换为精简模板（约 450 频道）：保留央视/卫视/各省市级主干 + 港澳台 + 电影/体育/动画等分类
+- 删除了大量县级小台（公开源匹配不到，白白拖慢检索）
+
+### 3. `config/config.ini`（提速配置，只改 7 项）
+
+| 配置项 | 改为 | 作用 |
+|---|---|---|
+| `open_hotel` | `False` | 关 FOFA 酒店源采集（提速大头） |
+| `open_multicast` | `False` | 关组播源采集（提速大头） |
+| `open_filter_speed` | `False` | 不按速率删台（保留更多频道） |
+| `open_filter_resolution` | `False` | 不按分辨率删台 |
+| `open_sort` | `False` | 关闭测速排序 |
+| `urls_limit` | `3` | 每频道保留 3 个接口 |
+| `subscribe_num` | `5` | 每订阅源取 5 个接口 |
+
+> 效果：单次运行从 30+ 分钟降到约 50 秒。
+
+### 4. `config/subscribe.txt`（订阅源，9 条）
+
+```
+https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u
+https://iptv-org.github.io/iptv/countries/cn.m3u
+https://iptv-org.github.io/iptv/countries/hk.m3u
+https://iptv-org.github.io/iptv/countries/tw.m3u
+https://iptv-org.github.io/iptv/countries/mo.m3u
+https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u
+https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv6.m3u
+https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.txt
+https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u
 ```
 
-🙏 感谢由[ghproxy.cc](https://ghproxy.cc)提供的代理加速服务
+> 覆盖：中国大陆 + 中国香港 + 中国台湾 + 中国澳门。
 
-或
+---
 
-```bash
-https://cdn.jsdelivr.net/gh/Guovin/iptv-api@gd/output/result.m3u
+## 四、Cloudflare Worker 网关（worker.js）
+
+代码见本仓库 `worker.js`（若未提交，请与本说明一起放入仓库根目录）。
+
+**部署方式**：Cloudflare Dashboard → Workers → 创建/编辑 Worker → 在线编辑器全选粘贴 → 部署
+**绑定域名**：Worker → 设置 → 域和路由 → 添加自定义域（CF 自动建 DNS 和证书）
+
+**代码内需要维护的两处常量**：
+
+```js
+const DEFAULT_UPSTREAMS = [
+  // 上游清单地址，本仓库产出变化时无需改动
+  "https://raw.githubusercontent.com/djbadboy-56959566-qq-com/iptv-api/master/output/user_result.m3u",
+  "https://raw.githubusercontent.com/djbadboy-56959566-qq-com/iptv-api/master/output/result.m3u",
+];
+
+const BOUND_DOMAINS = [
+  // 绑定的自定义域名，首页按此列表生成可复制地址；增删域名后同步改这里并重新部署
+  "https://iptv.pro4.eu.cc",
+  "https://iptv.p4.netlib.re",
+];
 ```
 
-```bash
-https://cdn.jsdelivr.net/gh/Guovin/iptv-api@gd/output/result.txt
-```
+其他能力：边缘缓存 1 小时（`CACHE_TTL` 环境变量）、多上游自动 fallback、
+可选访问口令（`ACCESS_TOKEN` 环境变量）、CORS、自动过滤上游「更新时间」伪频道。
 
-- 数据源：
+---
 
-```bash
-https://ghproxy.cc/https://raw.githubusercontent.com/Guovin/iptv-api/gd/source.json
-```
+## 五、日常使用与维护
 
-或
+| 想做什么 | 怎么做 |
+|---|---|
+| 手动更新一次 | Actions → Update schedule → Run workflow |
+| 加频道 | 编辑 `config/demo.txt`，一行一个频道名（分类用 `xxx,#genre#`） |
+| 换/加订阅源 | 编辑 `config/subscribe.txt`，一行一个直链 |
+| 调每频道接口数 | `config/config.ini` 的 `urls_limit` |
+| 恢复质量过滤（宁缺毋滥） | `open_filter_speed` / `open_filter_resolution` 改回 `True` |
+| 看结果 | 仓库 `output/` 目录，或直接打开订阅地址 |
 
-```bash
-https://cdn.jsdelivr.net/gh/Guovin/iptv-api@gd/source.json
-```
+---
 
-## 配置
+## 六、避坑记录（血泪教训）
 
-| 配置项                    | 描述                                                                                                                                                                    | 默认值               |
-|:-----------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------|:------------------|
-| open_driver            | 开启浏览器运行，若更新无数据可开启此模式，较消耗性能                                                                                                                                            | False             |
-| open_empty_category    | 开启无结果频道分类，自动归类至底部                                                                                                                                                     | False             |
-| open_filter_resolution | 开启分辨率过滤，低于最小分辨率（min_resolution）的接口将会被过滤，GUI用户需要手动安装FFmpeg，程序会自动调用FFmpeg获取接口分辨率，推荐开启，虽然会增加测速阶段耗时，但能更有效地区分是否可播放的接口                                                      | True              |
-| open_filter_speed      | 开启速率过滤，低于最小速率（min_speed）的接口将会被过滤                                                                                                                                      | True              |
-| open_hotel             | 开启酒店源功能，关闭后所有酒店源工作模式都将关闭                                                                                                                                              | True              |
-| open_hotel_foodie      | 开启 Foodie 酒店源工作模式                                                                                                                                                     | True              |
-| open_hotel_fofa        | 开启 FOFA、ZoomEye 酒店源工作模式                                                                                                                                               | True              |
-| open_keep_all          | 开启保留所有检索结果，会保留非模板频道名称的结果，推荐手动维护时开启                                                                                                                                    | False             |
-| open_local             | 开启本地源功能，将使用模板文件与本地源文件中的数据                                                                                                                                             | True              |
-| open_m3u_result        | 开启转换生成 m3u 文件类型结果链接，支持显示频道图标                                                                                                                                          | True              |
-| open_multicast         | 开启组播源功能，关闭后所有组播源工作模式都将关闭                                                                                                                                              | True              |
-| open_multicast_foodie  | 开启 Foodie 组播源工作模式                                                                                                                                                     | True              |
-| open_multicast_fofa    | 开启 FOFA 组播源工作模式                                                                                                                                                       | True              |
-| open_online_search     | 开启关键字搜索源功能                                                                                                                                                            | False             |
-| open_proxy             | 开启代理，自动获取免费可用代理，若更新无数据可开启此模式                                                                                                                                          | False             |
-| open_request           | 开启查询请求，数据来源于网络（仅针对酒店源与组播源）                                                                                                                                            | False             |
-| open_service           | 开启页面服务，用于控制是否启动结果页面服务；如果使用青龙等平台部署，有专门设定的定时任务，需要更新完成后停止运行，可以关闭该功能                                                                                                      | True              |
-| open_sort              | 开启排序功能（响应速度、日期、分辨率）                                                                                                                                                   | True              |
-| open_subscribe         | 开启订阅源功能                                                                                                                                                               | False             |
-| open_supply            | 开启补偿机制模式，用于控制当频道接口数量不足时，自动将不满足条件（例如低于最小速率）但可能可用的接口添加至结果中，从而避免结果为空的情况                                                                                                  | True              |
-| open_update            | 开启更新，用于控制是否更新接口，若关闭则所有工作模式（获取接口和测速）均停止                                                                                                                                | True              |
-| open_update_time       | 开启显示更新时间                                                                                                                                                              | True              |
-| open_url_info          | 开启显示接口说明信息，用于控制是否显示接口来源、分辨率、协议类型等信息，为$符号后的内容，播放软件使用该信息对接口进行描述，若部分播放器（如PotPlayer）不支持解析导致无法播放可关闭                                                                        | False             |
-| open_use_cache         | 开启使用本地缓存数据，适用于查询请求失败场景（仅针对酒店源与组播源）                                                                                                                                    | True              |
-| open_history           | 开启使用历史更新结果（包含模板与结果文件的接口），合并至本次更新中                                                                                                                                     | True              |
-| app_port               | 页面服务端口，用于控制页面服务的端口号                                                                                                                                                   | 8000              |
-| final_file             | 生成结果文件路径                                                                                                                                                              | output/result.txt |
-| hotel_num              | 结果中偏好的酒店源接口数量                                                                                                                                                         | 10                |
-| hotel_page_num         | 酒店地区获取分页数量                                                                                                                                                            | 1                 |
-| hotel_region_list      | 酒店源地区列表，"全部"表示所有地区                                                                                                                                                    | 全部                |
-| ipv4_num               | 结果中偏好的 IPv4 接口数量                                                                                                                                                      | 5                 |
-| ipv6_num               | 结果中偏好的 IPv6 接口数量                                                                                                                                                      | 5                 |
-| ipv6_support           | 强制认为当前网络支持IPv6，跳过检测                                                                                                                                                   | False             |
-| ipv_type               | 生成结果中接口的协议类型，可选值：ipv4、ipv6、全部、all                                                                                                                                     | 全部                |
-| ipv_type_prefer        | 接口协议类型偏好，优先将该类型的接口排在结果前面，可选值：ipv4、ipv6、自动、auto                                                                                                                        | 自动                |
-| local_file             | 本地源文件路径                                                                                                                                                               | config/local.txt  |
-| local_num              | 结果中偏好的本地源接口数量                                                                                                                                                         | 10                |
-| min_resolution         | 接口最小分辨率，需要开启 open_filter_resolution 才能生效                                                                                                                              | 1920x1080         |
-| min_speed              | 接口最小速率（单位M/s），需要开启 open_filter_speed 才能生效                                                                                                                             | 0.2               |
-| multicast_num          | 结果中偏好的组播源接口数量                                                                                                                                                         | 10                |
-| multicast_page_num     | 组播地区获取分页数量                                                                                                                                                            | 1                 |
-| multicast_region_list  | 组播源地区列表，"全部"表示所有地区                                                                                                                                                    | 全部                |
-| online_search_num      | 结果中偏好的关键字搜索接口数量                                                                                                                                                       | 0                 |
-| online_search_page_num | 关键字搜索频道获取分页数量                                                                                                                                                         | 1                 |
-| origin_type_prefer     | 结果偏好的接口来源，结果优先按该顺序进行排序，逗号分隔，例如：local,hotel,multicast,subscribe,online_search；local：本地源，hotel：酒店源，multicast：组播源，subscribe：订阅源，online_search：关键字搜索；不填写则表示不指定来源，按照接口速率排序 |                   |
-| recent_days            | 获取最近时间范围内更新的接口（单位天），适当减小可避免出现匹配问题                                                                                                                                     | 30                |
-| request_timeout        | 查询请求超时时长，单位秒(s)，用于控制查询接口文本链接的超时时长以及重试时长，调整此值能优化更新时间                                                                                                                   | 10                |
-| sort_timeout           | 单个接口测速超时时长，单位秒(s)；数值越大测速所属时间越长，能提高获取接口数量，但质量会有所下降；数值越小测速所需时间越短，能获取低延时的接口，质量较好；调整此值能优化更新时间                                                                             | 10                |
-| sort_duplicate_limit   | 相同域名接口允许重复执行次数，用于控制执行测速、获取分辨率时的重复次数，数值越大结果越准确，但耗时会增加                                                                                                                  | 3                 |
-| source_file            | 模板文件路径                                                                                                                                                                | config/demo.txt   |
-| subscribe_num          | 结果中偏好的订阅源接口数量                                                                                                                                                         | 10                |
-| time_zone              | 时区，可用于控制更新时间显示的时区，可选值：Asia/Shanghai 或其它时区编码                                                                                                                           | Asia/Shanghai     |
-| urls_limit             | 单个频道接口数量                                                                                                                                                              | 10                |
-| update_time_position   | 更新时间显示位置，需要开启 open_update_time 才能生效，可选值：top、bottom，top: 显示于结果顶部，bottom: 显示于结果底部                                                                                       | top               |
+1. **ubuntu-20.04 已退役**：Fork 老仓库先检查工作流的 `runs-on`，卡在 "Waiting for a runner" 就是它
+2. **订阅源不要加 ghproxy 类代理前缀**：Actions 在海外，直连 raw 才是最稳的；代理中转反而全部拉取失败
+3. **配置文件只读第一个存在的**：`user_config.ini` 存在时完全不读 `config.ini`，没写的项回退到程序内置默认值——直接改 `config.ini` 最省心
+4. **加速链/优选域名不能经过 Cloudflare 橙色代理**：CNAME 链里任何一环是 CF 代理域名就会报 error 1034
+5. **结果为空先查订阅源**：日志里每个频道 `Subscribe: 0` 就是源没拉到，回查 `subscribe.txt`
 
-## 快速上手
+---
 
-### 工作流
+## 七、声明
 
-Fork 本项目并开启工作流更新，具体步骤请见[详细教程](./docs/tutorial.md)
-
-### 命令行
-
-```shell
-pip install pipenv
-```
-
-```shell
-pipenv install --dev
-```
-
-启动更新：
-
-```shell
-pipenv run dev
-```
-
-启动服务：
-
-```shell
-pipenv run service
-```
-
-### GUI 软件
-
-1. 下载[IPTV-API 更新软件](https://github.com/Guovin/iptv-api/releases)，打开软件，点击更新，即可完成更新
-
-2. 或者在项目目录下运行以下命令，即可打开 GUI 软件：
-
-```shell
-pipenv run ui
-```
-
-<img src="./docs/images/ui.png" alt="IPTV-API更新软件" title="IPTV-API更新软件" style="height:600px" />
-
-### Docker
-
-- iptv-api（完整版本）：性能要求较高，更新速度较慢，稳定性、成功率高；修改配置 open_driver = False 可切换到 Lite
-  版本运行模式（推荐酒店源、组播源、关键字搜索使用此版本）
-- iptv-api:lite（精简版本）：轻量级，性能要求低，更新速度快，稳定性不确定（推荐订阅源使用此版本）
-
-#### 1. 拉取镜像
-
-- iptv-api
-
-```bash
-docker pull guovern/iptv-api:latest
-```
-
-🚀 代理加速（推荐国内用户使用）：
-
-```bash
-docker pull docker.1ms.run/guovern/iptv-api:latest
-```
-
-- iptv-api:lite
-
-```bash
-docker pull guovern/iptv-api:lite
-```
-
-🚀 代理加速（推荐国内用户使用）：
-
-```bash
-docker pull docker.1ms.run/guovern/iptv-api:lite
-```
-
-#### 2. 运行容器
-
-- iptv-api
-
-```bash
-docker run -d -p 8000:8000 guovern/iptv-api
-```
-
-- iptv-api:lite
-
-```bash
-docker run -d -p 8000:8000 guovern/iptv-api:lite
-```
-
-##### 挂载（推荐）：
-
-实现宿主机文件与容器文件同步，修改模板、配置、获取更新结果文件可直接在宿主机文件夹下操作
-
-以宿主机路径/etc/docker 为例：
-
-- iptv-api
-
-```bash
--v /etc/docker/config:/iptv-api/config
--v /etc/docker/output:/iptv-api/output
-```
-
-- iptv-api:lite
-
-```bash
--v /etc/docker/config:/iptv-api-lite/config
--v /etc/docker/output:/iptv-api-lite/output
-```
-
-##### 环境变量：
-
-- 端口
-
-```bash
--e APP_PORT=8000
-```
-
-- 定时执行时间
-
-```bash
--e UPDATE_CRON1="0 22 * * *"
--e UPDATE_CRON2="0 10 * * *"
-```
-
-#### 3. 更新结果
-
-- 接口地址：`ip:8000`
-- m3u 接口：`ip:8000/m3u`
-- txt 接口：`ip:8000/txt`
-- 接口内容：`ip:8000/content`
-- 测速日志：`ip:8000/log`
-
-## 更新日志
-
-[更新日志](./CHANGELOG.md)
-
-## 赞赏
-
-<div>开发维护不易，请我喝杯咖啡☕️吧~</div>
-
-| 支付宝                                  | 微信                                      |
-|--------------------------------------|-----------------------------------------|
-| ![支付宝扫码](./static/images/alipay.jpg) | ![微信扫码](./static/images/appreciate.jpg) |
-
-## 关注
-
-微信公众号搜索 Govin，或扫码，接收更新推送、学习更多使用技巧：
-
-![微信公众号](./static/images/qrcode.jpg)
-
-## 免责声明
-
-本项目仅供学习交流用途，接口数据均来源于网络，如有侵权，请联系删除
-
-## 许可证
-
-[MIT](./LICENSE) License &copy; 2024-PRESENT [Govin](https://github.com/guovin)
+本项目及所有订阅源仅用于学习交流，不生产、不存储任何频道内容。
+请仅使用你有合法访问权限的数据源，遵守所在地法律法规。
