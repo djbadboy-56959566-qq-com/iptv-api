@@ -1,17 +1,16 @@
-# 这是订阅源列表，每行一个订阅地址
-# This is a list of subscription sources, with one subscription address per line
+# 订阅源清单：IPv6 优先 → IPv4 补充，覆盖中国大陆 + 中国香港 + 中国台湾 + 中国澳门
+# 复制下面全部内容，替换仓库 config/subscribe.txt
+# 注意：工作流跑在 GitHub 海外服务器，所有地址不要加 ghproxy 之类的代理前缀
 
-# 这是订阅源列表，每行一个订阅地址
-# This is a list of subscription sources, with one subscription address per line
+# ===== IPv6 源（排前面）=====
+https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv6.m3u
+https://raw.githubusercontent.com/fanmingming/live/main/tv/m3u/ipv6.m3u
+
+# ===== IPv4 源（国内 + 港澳台）=====
 https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u
+https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u
 https://iptv-org.github.io/iptv/countries/cn.m3u
 https://iptv-org.github.io/iptv/countries/hk.m3u
 https://iptv-org.github.io/iptv/countries/tw.m3u
 https://iptv-org.github.io/iptv/countries/mo.m3u
-https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u
-https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv6.m3u
 https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.txt
-https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u
-# ipv6港澳台
-https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv6.m3u
-https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv6.txt
