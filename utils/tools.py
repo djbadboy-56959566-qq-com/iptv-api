@@ -211,10 +211,7 @@ def get_total_urls(info_list, ipv_type_prefer, origin_type_prefer):
             if ipv_type_num < ipv_type_limit:
                 urls = categorized_urls[origin][ipv_type]
                 if not urls:
-                    # [MOD] 原为 break：某类型无接口时直接跳出，导致无 IPv6 的港澳台频道被整个丢弃。
-                    # 改为 continue：跳过空类型，继续尝试下一个类型（IPv4），
-                    # 实现「国内 IPv6 优先 + IPv4 兜底；港澳台无 IPv6 自动走 IPv4」。
-                    continue
+                    break
                 limit = min(
                     max(config.source_limits.get(origin, urls_limit) - ipv_type_num, 0),
                     max(ipv_type_limit - ipv_type_num, 0),
