@@ -14,15 +14,15 @@
  */
 
 const DEFAULT_UPSTREAMS = [
-  "https://raw.githubusercontent.com/djbadboy-56959566-qq-com/iptv-api/master/output/user_result.m3u",
-  "https://raw.githubusercontent.com/djbadboy-56959566-qq-com/iptv-api/master/output/result.m3u",
+  "https://raw.githubusercontent.com/改成你的/iptv-api/master/output/user_result.m3u",
+  "https://raw.githubusercontent.com/改成你的iptv-api/master/output/result.m3u",
 ];
 
 // 绑定到本 Worker 的自定义域名（首页会逐个列出并生成可复制地址）。
 // 以后增删域名：CF 控制台操作完后，在这里同步加/删一行，再部署一次即可。
 const BOUND_DOMAINS = [
-  "https://tv.p4.netlib.re",
-  "https://iptv.pro4.eu.cc",
+  "https://改成你的",
+  "https://改成你的.cc",
 ];
 
 const CORS = {
