@@ -7,22 +7,22 @@
  * 说明：本 Worker 只做「分发」，不采集、不测速、不提供任何频道内容。
  *      数据来自公开订阅源，仅供学习交流，请在合法授权范围内使用。
  *
- * 部署前无需再改上游：已按你的仓库（djkyc/iptv-api）填好。
+ * 部署前无需再改上游：已按你的仓库（djbadboy-56959566-qq-com/iptv-api）填好。
  *   - user_result.m3u：配置了 user_config.ini（final_file=output/user_result.txt）时的产出
  *   - result.m3u      ：未配置时回退到默认产出
  *   两个都列上做 fallback，无论用哪种配置都能取到结果。
  */
 
 const DEFAULT_UPSTREAMS = [
-  "https://raw.githubusercontent.com/你仓库名字/iptv-api/master/output/user_result.m3u",
-  "https://raw.githubusercontent.com/你仓库名字/iptv-api/master/output/result.m3u",
+  "https://raw.githubusercontent.com/djbadboy-56959566-qq-com/iptv-api/master/output/user_result.m3u",
+  "https://raw.githubusercontent.com/djbadboy-56959566-qq-com/iptv-api/master/output/result.m3u",
 ];
 
 // 绑定到本 Worker 的自定义域名（首页会逐个列出并生成可复制地址）。
 // 以后增删域名：CF 控制台操作完后，在这里同步加/删一行，再部署一次即可。
 const BOUND_DOMAINS = [
+  "https://tv.p4.netlib.re",
   "https://iptv.pro4.eu.cc",
-  "https://iptv.p4.netlib.re",
 ];
 
 const CORS = {
@@ -59,6 +59,8 @@ export default {
           return html(homePage(url));
         case "/health":
           return json({ ok: true, ts: Date.now() });
+        case "/tvbox":
+          return json(tvboxConfig(url.origin));
         case "/m3u":
         case "/txt":
         case "/json": {
@@ -209,6 +211,21 @@ function html(body, status = 200) {
   });
 }
 
+/** 生成 TVBox 最小配置：只有直播（lives），指向本域名的 txt 清单 */
+function tvboxConfig(origin) {
+  return {
+    lives: [
+      {
+        name: "IPTV 直播",
+        type: 0, // 0 = TXT 格式直播源
+        url: `${origin}/txt`,
+        epg: "http://epg.51zmt.top:8000/api/diyp/?ch={name}&date={date}",
+      },
+    ],
+    sites: [],
+  };
+}
+
 function homePage(url) {
   const cur = url.origin;
   const domains = (BOUND_DOMAINS && BOUND_DOMAINS.length ? BOUND_DOMAINS : [cur])
@@ -218,7 +235,7 @@ function homePage(url) {
   const section = (base, i) => {
     const tag = base === cur ? '<span style="background:#1a7f37;color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;margin-left:6px">当前访问</span>' : "";
     const mk = (p, d) => `<div class="item"><input class="url" id="u-${i}${p}" readonly value="${esc(base)}${p}"><button class="btn" onclick="cp('u-${i}${p}',this)">复制</button></div><p class="desc">${d}</p>`;
-    return `<h3>${esc(base.replace(/^https:\/\//, ""))}${tag}</h3>${mk("/m3u", "M3U 播放列表（推荐，支持台标/分组，TiviMate / TVBox / DIYP / PotPlayer 等通用）")}${mk("/txt", "TXT 清单（DIYP/百川等只认 TXT 格式的播放器用）")}`;
+    return `<h3>${esc(base.replace(/^https:\/\//, ""))}${tag}</h3>${mk("/tvbox", "TVBox 配置地址（只有一个\"配置地址\"框的 TVBox 用这个）")}${mk("/m3u", "M3U 播放列表（TiviMate / PotPlayer / 影视仓等用）")}${mk("/txt", "TXT 清单（DIYP/百川等只认 TXT 格式的播放器用）")}`;
   };
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IPTV 订阅网关</title>
 <style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:720px;margin:48px auto;padding:0 20px;color:#1f2328;line-height:1.7}h1{margin-bottom:4px}.muted{color:#656d76}a{color:#0969da}.item{display:flex;align-items:center;gap:8px;margin:12px 0;flex-wrap:wrap}.url{flex:1;min-width:280px;background:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;word-break:break-all;user-select:all}.btn{border:0;background:#0969da;color:#fff;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer}.btn:hover{background:#0550ae}.btn.ok{background:#1a7f37}.desc{color:#656d76;font-size:13px;margin:2px 0 6px}</style></head>
