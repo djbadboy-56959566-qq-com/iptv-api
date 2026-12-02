@@ -14,15 +14,15 @@
  */
 
 const DEFAULT_UPSTREAMS = [
-  "https://raw.githubusercontent.com/改成你的/iptv-api/master/output/user_result.m3u",
-  "https://raw.githubusercontent.com/改成你的iptv-api/master/output/result.m3u",
+  "https://raw.githubusercontent.com/换成你的仓库名字/iptv-api/master/output/user_result.m3u",
+  "https://raw.githubusercontent.com/换成你的仓库名字/iptv-api/master/output/result.m3u",
 ];
 
 // 绑定到本 Worker 的自定义域名（首页会逐个列出并生成可复制地址）。
 // 以后增删域名：CF 控制台操作完后，在这里同步加/删一行，再部署一次即可。
 const BOUND_DOMAINS = [
-  "https://改成你的",
-  "https://改成你的.cc",
+  "https://换成你的域名.p4.netlib.re",
+  "https://换成你的域名.pro4.eu.cc",
 ];
 
 const CORS = {
@@ -227,28 +227,54 @@ function tvboxConfig(origin) {
 }
 
 function homePage(url) {
-  const cur = url.origin;
-  const domains = (BOUND_DOMAINS && BOUND_DOMAINS.length ? BOUND_DOMAINS : [cur])
-    .slice()
-    .sort((a, b) => (a === cur ? -1 : b === cur ? 1 : 0));
+  const hostOf = (s) => s.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const curHost = hostOf(url.origin);
+  const all = BOUND_DOMAINS && BOUND_DOMAINS.length ? BOUND_DOMAINS : [url.origin];
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const section = (base, i) => {
-    const tag = base === cur ? '<span style="background:#1a7f37;color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;margin-left:6px">当前访问</span>' : "";
-    const mk = (p, d) => `<div class="item"><input class="url" id="u-${i}${p}" readonly value="${esc(base)}${p}"><button class="btn" onclick="cp('u-${i}${p}',this)">复制</button></div><p class="desc">${d}</p>`;
-    return `<h3>${esc(base.replace(/^https:\/\//, ""))}${tag}</h3>${mk("/tvbox", "TVBox 配置地址（只有一个\"配置地址\"框的 TVBox 用这个）")}${mk("/m3u", "M3U 播放列表（TiviMate / PotPlayer / 影视仓等用）")}${mk("/txt", "TXT 清单（DIYP/百川等只认 TXT 格式的播放器用）")}`;
+    const h = hostOf(base);
+    const cur = h === curHost;
+    const mk = (p, tag, desc) =>
+      `<div class="item"><div class="row"><input class="url" id="u-${i}${p}" readonly value="${esc(base)}${p}"><button class="btn" onclick="cp('u-${i}${p}',this)">复制</button>${tag ? `<span class="tag">${tag}</span>` : ""}</div><div class="desc">${desc}</div></div>`;
+    return `<section class="grp" data-host="${esc(h)}"><h3>${esc(h)}${cur ? `<span class="badge">当前访问</span>` : ""}</h3>` +
+      mk("/tvbox", "", `JSON 配置地址（只有一个"配置地址"框的 TVBox 用这个）`) +
+      mk("/m3u", "", "M3U 播放列表（TiviMate / PotPlayer / 影视仓等用）") +
+      mk("/txt", "", "TXT 清单（DIYP/百川等只认 TXT 格式的播放器用）") +
+      `</section>`;
   };
+  // GitHub 链接内置加速入口（国内直连 GitHub 慢/打不开时用）
+  const GH_ACCEL = ["https://ghfast.top/", "https://gh-proxy.com/"];
+  const sw = (name, desc, link) => {
+    const isGh = /^https:\/\/github\.com/.test(link);
+    const accel = isGh
+      ? GH_ACCEL.map((p, k) => `<a href="${esc(p + link)}" target="_blank" rel="noopener">加速${k === 0 ? "一" : "二"}</a>`).join("")
+      : "";
+    return `<div class="sw"><b>${name}</b><span class="sw-desc">${desc}</span><span class="sw-links"><a href="${esc(link)}" target="_blank" rel="noopener">下载</a>${accel}</span></div>`;
+  };
+  const software = [
+    sw("TVBoxOSC", "安卓盒子 · 直播+点播，支持 json", "https://github.com/j4Uq/TVBoxOSC/releases"),
+    sw("FongMi 影视", "手机/电视 · 直播+点播，支持 json", "https://github.com/FongMi/Release/releases"),
+    sw("OK影视", "安卓盒子 · 空壳，官方停更、第三方收录，支持 json", "https://github.com/youhunwl/TVAPP/tree/main/%E5%BD%B1%E8%A7%86/OK%E5%BD%B1%E8%A7%86"),
+    sw("VsTV", "轻量直播壳，支持 txt", "https://github.com/vesaaa/vstv/releases"),
+    sw("TiviMate", "安卓直播播放器，支持 m3u", "https://tivimate.com/apk"),
+    sw("PotPlayer", "Windows 播放器，支持 m3u", "https://potplayer.daum.net/"),
+    sw("VLC", "全平台播放器，支持 m3u", "https://www.videolan.org/vlc/"),
+  ].join("");
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IPTV 订阅网关</title>
-<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:720px;margin:48px auto;padding:0 20px;color:#1f2328;line-height:1.7}h1{margin-bottom:4px}.muted{color:#656d76}a{color:#0969da}.item{display:flex;align-items:center;gap:8px;margin:12px 0;flex-wrap:wrap}.url{flex:1;min-width:280px;background:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;word-break:break-all;user-select:all}.btn{border:0;background:#0969da;color:#fff;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer}.btn:hover{background:#0550ae}.btn.ok{background:#1a7f37}.desc{color:#656d76;font-size:13px;margin:2px 0 6px}</style></head>
+<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:720px;margin:48px auto;padding:0 20px;color:#1f2328;line-height:1.7}h1{margin-bottom:4px}.muted{color:#656d76;font-size:14px}a{color:#0969da}.grp{border:0;padding:0;margin:16px 0}.badge{display:none;background:#1a7f37;color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;margin-left:8px;vertical-align:middle}.grp.active .badge{display:inline-block}.item{margin:14px 0}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.url{flex:1;min-width:280px;background:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;word-break:break-all;user-select:all}.btn{border:0;background:#0969da;color:#fff;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer}.btn:hover{background:#0550ae}.btn.ok{background:#1a7f37}.tag{background:#ddf4ff;color:#0969da;border-radius:6px;padding:2px 8px;font-size:12px}.desc{color:#656d76;font-size:13px;margin-top:4px}.sw{display:flex;align-items:center;gap:10px;border-bottom:1px solid #eaeef2;padding:9px 2px}.sw>b{white-space:nowrap}.sw-desc{color:#656d76;font-size:13px;white-space:nowrap}.sw-links{display:flex;gap:8px;margin-left:auto}.sw-links a{font-size:12px;text-decoration:none;background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:2px 8px;white-space:nowrap}.sw-links a:hover{background:#eaeef2}.tip{background:#fff8c5;border:1px solid #d4a72c;border-radius:8px;padding:8px 12px;font-size:13px;color:#633c01;margin:16px 0}.howto{margin-top:8px;padding-top:8px;border-top:1px dashed #d4a72c}.howto code{background:#fff0b3;border-radius:4px;padding:1px 5px;font-family:ui-monospace,monospace}</style></head>
 <body><h1>IPTV 订阅网关</h1><p class="muted">从上游 IPTV-API 清单缓存并分发。下面列出本 Worker 绑定的全部域名，每个域名都有可直接复制的订阅地址。</p>
 <h2>订阅地址（按域名）</h2>
-${domains.map(section).join("\n")}
-<h2>其他</h2><ul>
-<li><a href="/health">/health</a> — 健康检查</li>
-<li><a href="/json">/json</a> — JSON 数据（当前域名）</li>
+${all.map(section).join("\n")}
+<h2>其他</h2>
+<ul>
+<li><a href="/health" target="_blank" rel="noopener">点击查询</a> ----- 健康检查</li>
 </ul>
-<p>若设置了访问口令，在地址后加 <code>?token=你的口令</code>。</p>
+<div class="tip">若设置了访问口令，在地址后加 ?token=你的口令。<div class="howto"><b>如何设置口令：</b>Cloudflare 控制台 → 打开此 Worker → 设置 → 变量和机密 → 添加变量，变量名填 <code>ACCESS_TOKEN</code>，变量值填你的口令，保存并部署即可。不添加该变量则无需口令。</div></div>
+<h2>软件下载</h2>
+<p class="muted">GitHub 链接国内打不开时，点「加速一 / 加速二」走镜像下载。</p>
+${software}
 <p class="muted">数据来自公开订阅源，仅供学习交流，请在合法授权范围内使用。</p>
-<script>function cp(id,btn){var el=document.getElementById(id);var done=function(){btn.textContent='已复制';btn.classList.add('ok');setTimeout(function(){btn.textContent='复制';btn.classList.remove('ok');},1500);};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(el.value).then(done);}else{el.select();document.execCommand('copy');done();}}</script>
+<script>function cp(id,btn){var el=document.getElementById(id);var done=function(){btn.textContent='已复制';btn.classList.add('ok');setTimeout(function(){btn.textContent='复制';btn.classList.remove('ok');},1500);};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(el.value).then(done);}else{el.select();document.execCommand('copy');done();}}(function(){var h=location.hostname;document.querySelectorAll('.grp').forEach(function(g){if(g.getAttribute('data-host')===h){g.classList.add('active');}});})();</script>
 </body></html>`;
 }
 
